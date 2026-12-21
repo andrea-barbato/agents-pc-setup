@@ -1144,13 +1144,20 @@ incolla_immagine() {
 # ---------- cartelle del PC in Finder (sshfs + FUSE-T) ----------
 # Monta la home del PC come volume, visibile in Finder, in ~/PC remoti/<Nome>. Usa l'alias ssh (chiavi),
 # FUSE-T (niente estensione kernel). sshfs arriva da: brew install fuse-t fuse-t-sshfs.
-trova_sshfs() { command -v sshfs 2>/dev/null; }
+# lanciato dall'icona (Finder/Spotlight) il PATH e' minimale, senza /usr/local/bin: cerco anche li'
+trova_sshfs() {
+    if command -v sshfs >/dev/null 2>&1; then command -v sshfs
+    elif [ -x /usr/local/bin/sshfs ]; then echo /usr/local/bin/sshfs
+    elif [ -x /opt/homebrew/bin/sshfs ]; then echo /opt/homebrew/bin/sshfs
+    fi
+}
 montato()     { mount | grep -qF "$1 ("; }               # $1 = mountpoint
 
 monta() {  # PC [CARTELLA_REMOTA]
-    local pc="$1" sub="${2:-}" mp
+    local pc="$1" sub="${2:-}" mp sshfs_bin
     carica "$pc" || return 1
-    if [ -z "$(trova_sshfs)" ]; then
+    sshfs_bin="$(trova_sshfs)"
+    if [ -z "$sshfs_bin" ]; then
         err "sshfs is missing: brew tap macos-fuse-t/homebrew-cask && brew install fuse-t fuse-t-sshfs" \
             "sshfs non c'e': brew tap macos-fuse-t/homebrew-cask && brew install fuse-t fuse-t-sshfs"
         return 1
@@ -1163,7 +1170,7 @@ monta() {  # PC [CARTELLA_REMOTA]
     accendi_collegamento
     carica_chiave
     t "Mounting $P_NOME in $mp..." "Monto $P_NOME in $mp..."; echo
-    if sshfs "$pc:$sub" "$mp" -o volname="$P_NOME",reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,idmap=user 2>&1; then
+    if "$sshfs_bin" "$pc:$sub" "$mp" -o volname="$P_NOME",reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,idmap=user 2>&1; then
         echo "✅ $(t "$P_NOME mounted in $mp (open in Finder; drag it to the sidebar to keep it)" \
                      "$P_NOME montato in $mp (aprilo in Finder; trascinalo nella barra laterale per tenerlo)")"
         open "$mp" 2>/dev/null
