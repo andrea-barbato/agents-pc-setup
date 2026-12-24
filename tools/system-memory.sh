@@ -46,6 +46,8 @@ case "$LINGUA" in en|it) ;; *) case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in it
 t() { if [ "$LINGUA" = it ] && [ $# -ge 2 ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 # (prima di set -o pipefail: senza il file delle scelte sed fallisce e lo script si fermerebbe)
 set -euo pipefail
+# Debian leaves the sbin folders (swapon, sysctl) out of a normal user's PATH
+case ":$PATH:" in *:/usr/sbin:*) ;; *) export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin" ;; esac
 
 CHECK_ONLY=0
 [ "${1:-}" = "--check" ] && CHECK_ONLY=1
@@ -138,6 +140,11 @@ file_matches() {  # $1 = percorso, $2 = contenuto atteso
 
 ensure_universe() {
     if LC_ALL=C apt-cache policy earlyoom 2>/dev/null | grep 'Candidate: [^(]' >/dev/null; then
+        return
+    fi
+    # universe exists only on Ubuntu: on Debian earlyoom is in main, an apt update is enough
+    if ! grep -qsE '^(ID|ID_LIKE)=.*ubuntu' /etc/os-release; then
+        sudo apt-get update -q
         return
     fi
     echo "📦 $(t "Enabling the universe repository..." "Abilito il repository universe...")"

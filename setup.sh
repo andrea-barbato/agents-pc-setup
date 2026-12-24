@@ -1,5 +1,5 @@
 #!/bin/bash
-# setup.sh — prepara un PC Ubuntu (22.04, 24.04, 26.04) o una derivata (Xubuntu, Linux Mint, ...):
+# setup.sh — prepara un PC Ubuntu (22.04, 24.04, 26.04), una derivata (Xubuntu, Linux Mint, ...) o Debian 13:
 # programmi, protezioni, tmux, accesso remoto (Twingate o Tailscale, icone dei PC remoti) e agent da
 # terminale.
 #
@@ -36,7 +36,7 @@ done
 # Fuori dal profilo una sezione e' un extra: la domanda parte da "no" (una risposta salvata vince).
 SEZIONI=(
     "base|pc server|RP|updates, basic tools, no snap, GitHub CLI, HWE kernel|aggiornamenti, strumenti di base, niente snap, GitHub CLI, kernel HWE"
-    "desktop|pc|-|XFCE in the Ubuntu style: panel, theme, ~/.xsessionrc (PCs with little RAM, XFCE users)|XFCE in stile Ubuntu: pannello, tema, ~/.xsessionrc (PC con poca RAM, chi usa XFCE)"
+    "desktop|pc|-|XFCE in the Ubuntu style: panel, theme, ~/.xsessionrc (PCs with little RAM, XFCE users); on Debian also GNOME, on request|XFCE in stile Ubuntu: pannello, tema, ~/.xsessionrc (PC con poca RAM, chi usa XFCE); su Debian anche GNOME, a richiesta"
     "browser|pc|-|Google Chrome, Firefox and Edge|Google Chrome, Firefox ed Edge"
     "terminal|pc server|RP|tmux: mouse, clipboard, session at boot, restore|tmux: mouse, appunti, sessione all'accensione, ripristino"
     "protections|pc server|R|memory exhaustion (zram, earlyoom), defences for the agents, NVIDIA|memoria esaurita (zram, earlyoom), difese per gli agent, NVIDIA"
@@ -49,7 +49,7 @@ SEZIONI=(
 uso() {
     if [ "$LINGUA" = it ]; then
         cat <<'EOF'
-setup.sh — prepara un PC Ubuntu (22.04, 24.04, 26.04) o una derivata: programmi, protezioni, tmux,
+setup.sh — prepara un PC Ubuntu (22.04, 24.04, 26.04), una derivata o Debian 13: programmi, protezioni, tmux,
 accesso remoto e agent da terminale. Chiede la lingua, il ruolo, poi una sezione alla volta.
 
 Uso:  ./setup.sh                    tutte le sezioni del ruolo
@@ -64,7 +64,7 @@ Uso:  ./setup.sh                    tutte le sezioni del ruolo
 EOF
     else
         cat <<'EOF'
-setup.sh — prepares an Ubuntu PC (22.04, 24.04, 26.04) or a derivative: programs, protections, tmux,
+setup.sh — prepares a PC with Ubuntu (22.04, 24.04, 26.04), a derivative or Debian 13: programs, protections, tmux,
 remote access and terminal agents. It asks the language, the role, then one section at a time.
 
 Usage: ./setup.sh                    all the sections of the role
@@ -223,9 +223,9 @@ prima_di_iniziare() {
     titolo "Before you start" "Prima di iniziare"
     echo "🐧 $(t "Supported: Ubuntu 22.04, 24.04 and 26.04, or a derivative (Xubuntu, Kubuntu, Linux Mint 21/22," \
                  "Supportate: Ubuntu 22.04, 24.04 e 26.04, o una derivata (Xubuntu, Kubuntu, Linux Mint 21/22,")"
-    echo "   $(t "Pop!_OS, ...). Debian and LMDE not yet." "Pop!_OS, ...). Debian e LMDE non ancora.")"
+    echo "   $(t "Pop!_OS, ...); Debian 13. LMDE not yet." "Pop!_OS, ...); Debian 13. LMDE non ancora.")"
     rileva_distro
-    ok "This PC: $DISTRO_NOME (Ubuntu base $BASE_VERSIONE, $ARCH)" "Questo PC: $DISTRO_NOME (base Ubuntu $BASE_VERSIONE, $ARCH)"
+    ok "This PC: $DISTRO_NOME ($BASE_NOME base $BASE_VERSIONE, $ARCH)" "Questo PC: $DISTRO_NOME (base $BASE_NOME $BASE_VERSIONE, $ARCH)"
     echo
     echo "🏠 $(t "For a PC to reach remotely (the one that stays at home, or a laptop you also use as a server):" \
                  "Per un PC da raggiungere da remoto (quello che resta a casa, o un portatile usato anche da server):")"
@@ -263,7 +263,7 @@ if [ ${#SOLO[@]} -eq 0 ] || ! grep -qs '^section\.' "$SCELTE"; then
     prima_di_iniziare
 fi
 prepara
-echo "   $(t System Sistema): $DISTRO_NOME — $(t "Ubuntu base" "base Ubuntu") $BASE_VERSIONE ($BASE_CODENAME), $ARCH"
+echo "   $(t System Sistema): $DISTRO_NOME — $(t "$BASE_NOME base" "base $BASE_NOME") $BASE_VERSIONE ($BASE_CODENAME), $ARCH"
 echo "   $(t Profile Profilo): $PROFILO — $(t Role Ruolo): $RUOLO — sudo: $(si_no "$SUDO_OK") — $(t "installed desktops" "desktop installati"): $(desktop_installati)"
 echo "   $(t "Choices saved in" "Scelte salvate in") $SCELTE ($(t language lingua): $LINGUA, --lang en|it $(t "to change it" "per cambiarla"))"
 
@@ -279,9 +279,9 @@ titolo "Summary" "Riepilogo"
 printf '%s\n' "${ESITI[@]}"
 [ -s "$STATO_DIR/riepilogo" ] && { echo; cat "$STATO_DIR/riepilogo"; }
 if riavvio_richiesto; then
-    pacchetti="$(sort -u /var/run/reboot-required.pkgs 2>/dev/null | paste -sd' ')"
-    da_fare "Reboot the PC (sudo reboot): ${pacchetti:-the updates} ask for it" \
-            "Riavvia il PC (sudo reboot): lo chiedono ${pacchetti:-gli aggiornamenti}"
+    pacchetti="$(motivo_riavvio)"
+    da_fare "Reboot the PC (sudo reboot): asked by $pacchetti" \
+            "Riavvia il PC (sudo reboot): lo chiede $pacchetti"
 fi
 stampa_da_fare_e_admin
 echo

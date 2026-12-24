@@ -2,8 +2,8 @@
 
 Italiano · [English](README.en.md)
 
-Prepara un PC Ubuntu (22.04, 24.04, 26.04) o una derivata (Xubuntu, Linux Mint 21/22): aggiornamenti e
-strumenti di base, desktop XFCE in stile Ubuntu, browser, tmux, protezioni contro la memoria esaurita,
+Prepara un PC con Ubuntu (22.04, 24.04, 26.04), una derivata (Xubuntu, Linux Mint 21/22) o Debian 13:
+aggiornamenti e strumenti di base, desktop XFCE in stile Ubuntu, browser, tmux, protezioni contro la memoria esaurita,
 accesso remoto con ssh, Twingate o Tailscale, agent da terminale (Claude Code, Codex, agy, Copilot CLI)
 e i programmi di tutti i giorni. Ogni passo chiede prima se farlo, le risposte restano salvate e lo si
 può rilanciare quando vuoi: quello che è già a posto non viene toccato.
@@ -93,11 +93,11 @@ comandi da mandare a chi amministra il PC.
 
 | Sezione | Ruoli | Cosa fa |
 |---|---|---|
-| `base` | pc, server | aggiornamenti (resta sulla stessa versione), git, curl, jq, build-essential, tmux, btop, ..., snap tolto se vuoi (Firefox passa al .deb di Mozilla con il suo profilo) e bloccato in apt, GitHub CLI dal repository di GitHub, kernel HWE a richiesta |
-| `desktop` | pc | XFCE accanto al desktop che c'è (su Xubuntu e Mint XFCE solo quello che manca), pannello e tema in stile Ubuntu con copia di quello di prima, `~/.xsessionrc` per le sessioni X11 dopo GNOME |
+| `base` | pc, server | aggiornamenti (resta sulla stessa versione), git, curl, jq, build-essential, tmux, btop, ..., snap tolto se vuoi (Firefox passa al .deb di Mozilla con il suo profilo) e bloccato in apt, GitHub CLI dal repository di GitHub, kernel HWE a richiesta; su Debian gli aggiornamenti di sicurezza automatici |
+| `desktop` | pc | XFCE accanto al desktop che c'è (su Xubuntu e Mint XFCE solo quello che manca), pannello e tema in stile Ubuntu con copia di quello di prima, `~/.xsessionrc` per le sessioni X11 dopo GNOME; su Debian anche GNOME a richiesta (predefinito: no), con l'aspetto che ha su Ubuntu |
 | `browser` | pc | Google Chrome (repository di Google); Firefox `.deb` dal repository di Mozilla, o snap se lo hai tenuto; Microsoft Edge a richiesta (predefinito: no) |
 | `terminal` | pc, server | tmux: mouse, copia negli appunti, nome della chat sopra ogni pannello, salvataggio e ripristino, sessione all'accensione ([guida](docs/tmux.md)) |
-| `protections` | pc, server | zram (grande quanto la RAM, al massimo 8 GB) + earlyoom + sysctl, swap su HDD tolta; tetto di memoria per sessione di Claude Code e hook che ferma i test pesanti; cartelle private a richiesta; driver NVIDIA se serve |
+| `protections` | pc, server | zram (grande quanto la RAM, al massimo 8 GB) + earlyoom + sysctl, swap su HDD tolta; tetto di memoria per sessione di Claude Code e hook che ferma i test pesanti; cartelle private a richiesta; driver NVIDIA se serve (su Debian attiva contrib e non-free) |
 | `remote-access` | pc, server | ssh solo a chiave, client Twingate, protezioni (mai uccisi per memoria, riavvio dopo un crash del kernel), niente sospensione con l'alimentatore a richiesta, connector Twingate in Docker a richiesta, Tailscale a richiesta; sul pc le icone per i PC remoti ([guida](docs/remote-pcs.md)) |
 | `agents` | pc, server | Claude Code, Codex, agy, Copilot CLI; chat di Claude Code mai cancellate, status line; a richiesta gli strumenti per agenti di GitHub (risposta predefinita: no). Alla fine del setup (e a ogni `update.sh`) `tools/agent-rules.sh` scrive tre regole brevi per tutti gli agent in `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`: script, comandi e file degli agent in inglese; sudo solo in una finestra tmux dove la password la scrivi tu; ogni PR aperta da un agent finisce con la provenienza (toolchain, modello ed effort, PC, data, chat e comando per riprenderla; nei repo pubblici solo toolchain, modello, data, id della chat e comando per riprenderla, senza percorso) |
 | `programs` | pc, server | Node con nvm sempre; a gruppi, ognuno con una lista da spuntare: sviluppo (Docker, Python, VS Code), PostgreSQL (psql, pgAdmin), Azure e Kubernetes (Azure CLI, Functions Core Tools, kubectl), ufficio e media (suite, VLC, CopyQ, Timeshift), Discord, Bruno o Postman. Su un PC leggero (8 GB o meno, o HDD) VS Code e le app Flathub partono non spuntati |
@@ -105,7 +105,7 @@ comandi da mandare a chi amministra il PC.
 
 Da dove arrivano i programmi: dai repository ufficiali di chi li fa, con la chiave in
 `/etc/apt/keyrings` (GitHub CLI, Chrome, Mozilla, Docker, Microsoft, Kubernetes, PostgreSQL, pgAdmin,
-Twingate, Tailscale); da Ubuntu (LibreOffice, VLC, CopyQ, Timeshift, Remmina, TigerVNC, whiptail, xclip);
+Twingate, Tailscale); da Ubuntu o Debian (LibreOffice, VLC, CopyQ, Timeshift, Remmina, TigerVNC, whiptail, xclip);
 da Flathub (Discord, Bruno, Postman, OnlyOffice); dagli installer ufficiali nella home (Claude Code, agy);
 kitty ufficiale, in una versione fissa controllata con sha256, in `~/.local/kitty.app`; da npm
 con Node di nvm (Codex, Copilot CLI, Azure Functions Core Tools).

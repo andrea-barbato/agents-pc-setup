@@ -43,6 +43,7 @@ On Ubuntu the sections outside the profile are extras: asked with the answer no.
 | **agents-chat-port** (private) | move a Claude Code or Codex chat to another computer, cut it at an earlier point or convert it between agents | `./install.sh` in the repository (Python 3, Linux or macOS) |
 | **agents-app-bridge** (private) | let your own apps talk to a running Claude Code or Codex session through a small local HTTP API | `./install.sh` (Go 1.26 to build it; Linux, macOS not tested yet) |
 | **XFCE desktop** and Ubuntu-style panel | on a PC with little RAM (GNOME is heavier), if you prefer XFCE, or on Xubuntu and Mint XFCE (panel and theme only) | `./setup.sh --section desktop` |
+| **GNOME with the look of Ubuntu** (Debian 13 only) | if you want the desktop of Ubuntu back, better with more than 8 GB of RAM | `./setup.sh --section desktop` (default: no) |
 | **Browsers**: Chrome, Mozilla's Firefox `.deb`, Edge | Ubuntu: Firefox snap → deb, Chrome for Google accounts and extensions | `./setup.sh --section browser` |
 | **Programs** in groups with a list to tick: Docker, Python, VS Code, PostgreSQL and pgAdmin, Azure CLI and kubectl, office, Discord, Bruno or Postman | depending on the work | `./setup.sh --section programs` |
 | **Copilot CLI** | if you use GitHub Copilot | `./setup.sh --section agents --ask`, or `npm install -g @github/copilot` |
@@ -88,6 +89,7 @@ finds. Then, on Ubuntu:
 | An `agents-*` tool | its README; codex-autoresume: `systemctl --user disable --now codex-autoresume.service`; then the repository folder |
 | apt programs | `sudo apt purge <package>`: `docker-ce`, `code`, `postgresql-client`, `pgadmin4-desktop`, `azure-cli`, `kubectl`, `microsoft-edge-stable`, `google-chrome-stable`, `libreoffice*`, `vlc`, `copyq`, `timeshift`, `remmina` |
 | Flathub apps | `flatpak uninstall com.discordapp.Discord` (Bruno: `com.usebruno.Bruno`, Postman: `com.getpostman.Postman`, OnlyOffice: `org.onlyoffice.desktopeditors`) |
+| Ubuntu look in GNOME (Debian) | `dconf reset -f /org/gnome/shell/extensions/dash-to-dock/`, then `dconf load /org/gnome/ < ~/.config/agents-pc-setup/gnome-before.dconf` puts back the values saved before; delete that file to be able to apply it again |
 | XFCE desktop | `sudo apt purge xfce4 xfce4-goodies` (only if it is not your distribution's desktop); the previous panel is in `~/.config/xfce4/backup-pannello-*` |
 
 On the Mac: `brew uninstall <formula>` or `brew uninstall --cask <app>`; the tmux session at login:

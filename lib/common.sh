@@ -66,6 +66,8 @@ PROFILO="${PROFILO:-}"
 SUDO_OK=0
 
 export PATH="$HOME/.local/bin:$PATH"
+# Debian leaves the sbin folders out of a normal user's PATH: swapon, sysctl and sshd live there
+case ":$PATH:" in *:/usr/sbin:*) ;; *) export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin" ;; esac
 # USER manca in alcuni ambienti (cron, container, servizi): si ricava dall'utente vero
 USER="${USER:-$(id -un 2>/dev/null || id -u)}"
 export USER
@@ -432,7 +434,9 @@ conferma() {
 
 # ---------- distribuzione ----------
 # Base Ubuntu dai campi di /etc/os-release: UBUNTU_CODENAME c'e' su Ubuntu e derivate (Xubuntu, Mint,
-# Pop!_OS, ...). Imposta DISTRO_ID, DISTRO_NOME, BASE_CODENAME, BASE_VERSIONE, BASE_LTS, ARCH.
+# Pop!_OS, ...). Debian itself is a base too (13, trixie); its derivatives (LMDE, ...) are not.
+# Imposta DISTRO_ID, DISTRO_NOME, BASE_NOME (Ubuntu|Debian), BASE_CODENAME, BASE_VERSIONE, BASE_LTS
+# (1 = an Ubuntu LTS, with its HWE kernel), ARCH.
 rileva_distro() {
     local d_id d_like d_ver d_ucn d_vcn d_nome
     # una volta sola (setup.sh la chiama gia' in "Prima di iniziare")
@@ -448,16 +452,30 @@ rileva_distro() {
     )"
     DISTRO_ID="$d_id"
     DISTRO_NOME="$d_nome"
+    BASE_NOME=Ubuntu
     if [ "$d_id" = ubuntu ]; then
         BASE_CODENAME="${d_ucn:-$d_vcn}"
     elif [ -n "$d_ucn" ] && [[ " $d_like " == *" ubuntu "* ]]; then
         BASE_CODENAME="$d_ucn"
-    elif [ "$d_id" = debian ] || [[ " $d_like " == *" debian "* ]]; then
-        muori "$d_nome: Debian and the derivatives not based on Ubuntu (for example LMDE) are not supported yet. You need Ubuntu 22.04, 24.04, 26.04 or a derivative (Xubuntu, Linux Mint 21/22, ...)." \
-              "$d_nome: Debian e le derivate che non partono da Ubuntu (per esempio LMDE) non sono ancora supportate. Servono Ubuntu 22.04, 24.04, 26.04 o una derivata (Xubuntu, Linux Mint 21/22, ...)."
+    elif [ "$d_id" = debian ]; then
+        BASE_NOME=Debian
+        # testing and unstable have no VERSION_ID; before a release they may have no codename either
+        BASE_CODENAME="${d_vcn:-sid}"
+        BASE_VERSIONE="${d_ver:-?}"
+    elif [[ " $d_like " == *" debian "* ]]; then
+        muori "$d_nome: the derivatives of Debian not based on Ubuntu (for example LMDE) are not supported yet. You need Ubuntu 22.04, 24.04, 26.04, a derivative (Xubuntu, Linux Mint 21/22, ...) or Debian 13." \
+              "$d_nome: le derivate di Debian che non partono da Ubuntu (per esempio LMDE) non sono ancora supportate. Servono Ubuntu 22.04, 24.04, 26.04, una derivata (Xubuntu, Linux Mint 21/22, ...) o Debian 13."
     else
-        muori "$d_nome is not supported: you need Ubuntu 22.04, 24.04, 26.04 or a derivative." \
-              "$d_nome non e' supportata: servono Ubuntu 22.04, 24.04, 26.04 o una derivata."
+        muori "$d_nome is not supported: you need Ubuntu 22.04, 24.04, 26.04, a derivative, or Debian 13." \
+              "$d_nome non e' supportata: servono Ubuntu 22.04, 24.04, 26.04, una derivata, o Debian 13."
+    fi
+    ARCH="$(dpkg --print-architecture 2>/dev/null || echo "?")"
+    if e_debian; then
+        BASE_LTS=0
+        [ "$BASE_CODENAME" = trixie ] \
+            || avviso "$d_nome ($BASE_CODENAME): on Debian the scripts are meant for 13 (trixie). Trying anyway." \
+                      "$d_nome ($BASE_CODENAME): su Debian gli script sono pensati per la 13 (trixie). Provo lo stesso."
+        return 0
     fi
     BASE_LTS=1
     case "$BASE_CODENAME" in
@@ -469,8 +487,8 @@ rileva_distro() {
            avviso "$d_nome (base $BASE_CODENAME): the scripts are meant for the LTS releases 22.04, 24.04 and 26.04. Trying anyway." \
                   "$d_nome (base $BASE_CODENAME): gli script sono pensati per le LTS 22.04, 24.04 e 26.04. Provo lo stesso." ;;
     esac
-    ARCH="$(dpkg --print-architecture 2>/dev/null || echo "?")"
 }
+e_debian() { [ "${BASE_NOME:-}" = Debian ]; }
 
 # ---------- desktop ----------
 # Desktop della sessione grafica di adesso (vuoto da ssh o senza grafica)
@@ -487,7 +505,11 @@ desktop_installati() {
     ha plasmashell && d+=(KDE)
     echo "${d[*]:-$(t none nessuno)}"
 }
-grafica_predefinita() { [ "$(systemctl get-default 2>/dev/null)" = graphical.target ]; }
+# On Debian graphical.target is the default even without a desktop: there a login manager must exist too
+grafica_predefinita() {
+    [ "$(systemctl get-default 2>/dev/null)" = graphical.target ] || return 1
+    ! e_debian || [ -e /etc/systemd/system/display-manager.service ]
+}
 
 # ---------- ruolo ----------
 # pc: portatile o fisso usato davanti, con desktop. server: senza schermo, raggiunto con Twingate.
@@ -578,6 +600,12 @@ prepara_sudo() {
     else
         info "$USER is not an administrator: only the part in your home folder, the rest is for the admin." \
              "$USER non e' tra gli amministratori: solo la parte nella home, il resto lo fa l'admin."
+        # Debian's installer, given a root password, neither installs sudo nor makes the user an admin
+        if e_debian; then
+            info "Is it your PC? Give yourself sudo with the root password, log out and back in, then run the setup again:" \
+                 "E' il tuo PC? Datti sudo con la password di root, esci e rientra, poi rilancia il setup:"
+            echo "      su - -c 'apt-get install -y sudo && usermod -aG sudo $USER'"
+        fi
     fi
     if [ "$SUDO_OK" = 1 ] && [ -z "${SUDO_VIVO_PID:-}" ]; then
         # tiene viva la password durante gli apt lunghi
@@ -646,6 +674,38 @@ prima_suite_disponibile() {
 
 repo_configurato() {  # $1 URI: c'e' gia' in qualche file di apt?
     grep -rqsF -- "${1%/}" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null
+}
+
+# debian_non_free — turns on contrib, non-free and non-free-firmware (the NVIDIA driver needs all three)
+# for the Debian repositories already configured: only the missing ones, with the same URI and the same
+# key as main (apt refuses two different Signed-By for one repository).
+debian_non_free() {
+    local lista=/etc/apt/sources.list.d/debian-non-free.list
+    esiste_pacchetto nvidia-kernel-support && esiste_pacchetto firmware-misc-nonfree && return 0
+    apt_update
+    # shellcheck disable=SC2016  # apt's own fields, not commands
+    apt-get indextargets --format '$(REPO_URI)|$(RELEASE)|$(SIGNED_BY)|$(COMPONENT)' \
+        'Created-By: Packages' 'Origin: Debian' 2>/dev/null \
+        | awk -F'|' '
+            $1 ~ /^https?:/ { k = $1 "|" $2; got[k "|" $4] = 1; if ($4 == "main") key[k] = $3 }
+            END {
+                n = split("contrib non-free non-free-firmware", want, " ")
+                for (k in key) {
+                    add = ""
+                    for (i = 1; i <= n; i++) if (!((k "|" want[i]) in got)) add = add " " want[i]
+                    split(k, r, "|")
+                    if (add != "") print "deb " (key[k] != "" ? "[signed-by=" key[k] "] " : "") r[1] " " r[2] add
+                }
+            }' | sort > "$STATO_DIR/non-free"
+    if [ ! -s "$STATO_DIR/non-free" ]; then
+        avviso "Cannot find the Debian repository in the apt configuration: add contrib and non-free by hand." \
+               "Non trovo il repository di Debian nella configurazione di apt: aggiungi a mano contrib e non-free."
+        return 1
+    fi
+    passo "Debian: contrib, non-free ($lista)"
+    sudo install -m 0644 "$STATO_DIR/non-free" "$lista"
+    rm -f "$STATO_DIR/apt-aggiornato"
+    apt_update
 }
 
 # aggiungi_repo NOME URL_CHIAVE URI SUITE COMPONENTI [ARCH] [IMPRONTA]
@@ -840,7 +900,21 @@ assicura_node() {
 }
 
 # ---------- varie ----------
-riavvio_richiesto() { [ -f /var/run/reboot-required ]; }
+riavvio_richiesto() {
+    [ -f /var/run/reboot-required ] && return 0
+    # Debian writes that file only with unattended-upgrades installed: is there a kernel newer than this one?
+    e_debian || return 1
+    local k
+    k="$(printf '%s\n' /boot/vmlinuz-*-"$ARCH" | sort -V | tail -n 1)"
+    [ -e "$k" ] && [[ "$(uname -r)" == *-"$ARCH" ]] && [ "${k#/boot/vmlinuz-}" != "$(uname -r)" ]
+}
+
+# what asks for the reboot; Debian does not always keep the list
+motivo_riavvio() {
+    local p
+    p="$(sort -u /var/run/reboot-required.pkgs 2>/dev/null | paste -sd' ' || true)"
+    echo "${p:-$(t "a new kernel or other updates" "un kernel nuovo o altri aggiornamenti")}"
+}
 
 # copia un file solo se e' diverso; stampa "cambiato" se l'ha scritto
 copia_se_diverso() {  # $1 sorgente, $2 destinazione, $3 permessi

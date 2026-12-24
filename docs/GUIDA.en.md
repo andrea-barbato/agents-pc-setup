@@ -1,4 +1,4 @@
-# Guide: setting up an Ubuntu PC to use remotely too
+# Guide: setting up an Ubuntu or Debian PC to use remotely too
 
 [Italiano](GUIDA.md) · English
 
@@ -73,7 +73,7 @@ tmux, with the forwarded ports picked from a menu. Guide: [remote-pcs.en.md](rem
 |---|---|
 | `setup.sh` | The setup: asks for the language, detects distribution and role, then the sections, the summary, the guided sign-ins and `after.sh`. |
 | `sections/01-base.sh` | Updates, basic tools, snap removed if you want and blocked in apt (Firefox first moves to the Mozilla .deb), GitHub CLI from GitHub's repository, HWE kernel on request. |
-| `sections/02-desktop.sh` | (pc) XFCE with an Ubuntu-style panel and theme, `~/.xsessionrc` for X11 sessions after GNOME. |
+| `sections/02-desktop.sh` | (pc) XFCE with an Ubuntu-style panel and theme, `~/.xsessionrc` for X11 sessions after GNOME; on Debian also GNOME, on request. |
 | `sections/03-browser.sh` | (pc) Google Chrome; Firefox from Mozilla's repository, or snap if you kept it. |
 | `sections/04-terminal.sh` | tmux (see [tmux.en.md](tmux.en.md)). |
 | `sections/05-protections.sh` | Running out of memory (zram, earlyoom, sysctl), safeguards for the agents, private folders, NVIDIA driver. |
@@ -108,7 +108,20 @@ password.
 ### B. Installation
 
 Ubuntu 22.04, 24.04 or 26.04, or a derivative: Xubuntu, Linux Mint 21/22. Tick "third-party software for
-graphics and Wi-Fi". Debian and LMDE are not supported (the script stops and says so).
+graphics and Wi-Fi". LMDE and the other derivatives of Debian are not supported (the script stops and says
+so).
+
+**Debian 13 (trixie)** works too, with a few differences:
+
+- **Root password**: leave it **empty** in the installer, so your user gets sudo. If you set one, sudo is
+  missing: `su - -c 'apt-get install -y sudo && usermod -aG sudo YOUR_USER'`, then log out and back in.
+- **Desktop**: you can untick them all and leave only "standard system utilities". The setup offers GNOME
+  (default: no) and XFCE (default: yes): have one, both or neither. If you choose GNOME, it asks whether
+  to give it the look of Ubuntu: dock on the left, tray icons, dark Yaru theme.
+- **Security updates**: it offers to install them automatically, as on Ubuntu.
+- **NVIDIA**: Debian's driver, from non-free, built with DKMS. With Secure Boot on, a key has to be enrolled
+  in front of the PC.
+- **Azure CLI**: Microsoft has no repository for Debian 13 yet, the one for 12 is used.
 
 ### C. First start
 
