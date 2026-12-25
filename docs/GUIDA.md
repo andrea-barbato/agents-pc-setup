@@ -1,4 +1,4 @@
-# Guida: preparare un PC Ubuntu da usare anche da remoto
+# Guida: preparare un PC Ubuntu o Debian da usare anche da remoto
 
 Italiano · [English](GUIDA.en.md)
 
@@ -71,7 +71,7 @@ con le porte inoltrate scelte da un menu. Guida: [remote-pcs.md](remote-pcs.md).
 |---|---|
 | `setup.sh` | Il setup: chiede la lingua, rileva distribuzione e ruolo, poi le sezioni, il riepilogo, gli accessi guidati e `after.sh`. |
 | `sections/01-base.sh` | Aggiornamenti, strumenti di base, snap tolto se vuoi e bloccato in apt (prima Firefox passa al .deb di Mozilla), GitHub CLI dal repository di GitHub, kernel HWE a richiesta. |
-| `sections/02-desktop.sh` | (pc) XFCE con pannello e tema in stile Ubuntu, `~/.xsessionrc` per le sessioni X11 dopo GNOME. |
+| `sections/02-desktop.sh` | (pc) XFCE con pannello e tema in stile Ubuntu, `~/.xsessionrc` per le sessioni X11 dopo GNOME; su Debian anche GNOME, a richiesta. |
 | `sections/03-browser.sh` | (pc) Google Chrome; Firefox dal repository di Mozilla, o snap se lo hai tenuto. |
 | `sections/04-terminal.sh` | tmux (vedi [tmux.md](tmux.md)). |
 | `sections/05-protections.sh` | Memoria esaurita (zram, earlyoom, sysctl), difese per gli agent, cartelle private, driver NVIDIA. |
@@ -105,7 +105,20 @@ I comandi vanno lanciati in un **terminale vero** sul PC (o in ssh): sudo deve p
 ### B. Installazione
 
 Ubuntu 22.04, 24.04 o 26.04, oppure una derivata: Xubuntu, Linux Mint 21/22. Spunta "software di terze
-parti per grafica e Wi-Fi". Debian e LMDE non sono supportate (lo script si ferma e lo dice).
+parti per grafica e Wi-Fi". LMDE e le altre derivate di Debian non sono supportate (lo script si ferma e
+lo dice).
+
+**Debian 13 (trixie)** va bene lo stesso, con qualche differenza:
+
+- **Password di root**: nell'installatore lasciala **vuota**, così il tuo utente ha sudo. Se l'hai messa,
+  sudo manca: `su - -c 'apt-get install -y sudo && usermod -aG sudo TUO_UTENTE'`, poi esci e rientra.
+- **Desktop**: puoi togliere la spunta a tutti e lasciare solo "utilità di sistema standard". Il setup
+  propone GNOME (predefinito: no) e XFCE (predefinito: sì): puoi averne uno, tutti e due o nessuno. Se
+  scegli GNOME, chiede se dargli l'aspetto di Ubuntu: dock a sinistra, icone nella barra, tema Yaru scuro.
+- **Aggiornamenti di sicurezza**: si propone di installarli da soli, come su Ubuntu.
+- **NVIDIA**: driver di Debian, da non-free, compilato con DKMS. Con Secure Boot attivo va registrata una
+  chiave stando davanti al PC.
+- **Azure CLI**: Microsoft non ha ancora un repository per Debian 13, si usa quello della 12.
 
 ### C. Primo avvio
 

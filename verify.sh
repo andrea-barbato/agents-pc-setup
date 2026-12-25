@@ -99,11 +99,11 @@ in_bashrc() { grep -qF "# >>> $1 >>>" "$HOME/.bashrc" 2>/dev/null; }
 # ---------- sezioni ----------
 v_sistema() {
     titolo "System" "Sistema"
-    echo "   $DISTRO_NOME — $(t "Ubuntu base" "base Ubuntu") $BASE_VERSIONE ($BASE_CODENAME), $ARCH, kernel $(uname -r)"
+    echo "   $DISTRO_NOME — $(t "$BASE_NOME base" "base $BASE_NOME") $BASE_VERSIONE ($BASE_CODENAME), $ARCH, kernel $(uname -r)"
     echo "   $(t Profile Profilo): $(p="$(scelta profilo)"; echo "${p:-$(t "not chosen" "non scelto")}") — $(t Role Ruolo): ${RUOLO:-$(t "not chosen" "non scelto")} — $(t "installed desktops" "desktop installati"): $(desktop_installati) — $(t session sessione): ${XDG_CURRENT_DESKTOP:-$(t none nessuna)}"
     if riavvio_richiesto; then
-        v_warn "Reboot required by: $(sort -u /var/run/reboot-required.pkgs 2>/dev/null | paste -sd' ' || echo 'updates')" \
-               "Riavvio richiesto da: $(sort -u /var/run/reboot-required.pkgs 2>/dev/null | paste -sd' ' || echo 'aggiornamenti')"
+        v_warn "Reboot required by: $(motivo_riavvio)" \
+               "Riavvio richiesto da: $(motivo_riavvio)"
     else
         v_ok "No pending reboot" "Nessun riavvio in sospeso"
     fi
@@ -152,11 +152,31 @@ v_base() {
             v_info "HWE kernel not installed (optional)" "kernel HWE non installato (facoltativo)"
         fi
     fi
+    if e_debian; then
+        if installato unattended-upgrades && grep -qs 'Unattended-Upgrade "1"' /etc/apt/apt.conf.d/20auto-upgrades; then
+            v_ok "automatic security updates" "aggiornamenti di sicurezza automatici"
+        elif [ "$(scelta base.aggiornamenti-automatici)" = no ]; then
+            v_info "automatic security updates not chosen" "aggiornamenti di sicurezza automatici non scelti"
+        else
+            v_warn "no automatic security updates (./setup.sh --section base)" \
+                   "niente aggiornamenti di sicurezza automatici (./setup.sh --section base)"
+        fi
+    fi
 }
 
 v_desktop() {
     local xml="$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
     intestazione desktop "pc" || return 0
+    if e_debian && [ "$(scelta desktop.gnome)" = si ]; then
+        if ha gnome-shell; then v_ok "GNOME installed" "GNOME installato"; else v_ko "GNOME not installed" "GNOME non installato"; fi
+    fi
+    if e_debian && [ "$(scelta desktop.gnome-ubuntu)" = si ]; then
+        if installato gnome-shell-extension-dashtodock && [ -f "$CONFIG_DIR/gnome-before.dconf" ]; then
+            v_ok "GNOME with the look of Ubuntu" "GNOME con l'aspetto di Ubuntu"
+        else
+            v_ko "GNOME without the look of Ubuntu" "GNOME senza l'aspetto di Ubuntu"
+        fi
+    fi
     if ha_xfce; then
         v_ok "XFCE installed" "XFCE installato"
     elif [ "$(scelta desktop.xfce)" = no ]; then
@@ -300,8 +320,8 @@ v_protections() {
             if nvidia-smi >/dev/null 2>&1; then
                 v_ok "NVIDIA driver active" "driver NVIDIA attivo"
             else
-                v_ko "NVIDIA card without an active driver (sudo ubuntu-drivers install)" \
-                     "scheda NVIDIA senza driver attivo (sudo ubuntu-drivers install)"
+                v_ko "NVIDIA card without an active driver (./setup.sh --section protections)" \
+                     "scheda NVIDIA senza driver attivo (./setup.sh --section protections)"
             fi
             break
         fi

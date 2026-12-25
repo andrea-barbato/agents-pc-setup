@@ -167,8 +167,8 @@ fi
 
 echo "------------------------------------------------"
 if riavvio_richiesto; then
-    avviso "Reboot requested by: $(sort -u /var/run/reboot-required.pkgs 2>/dev/null | paste -sd' ')" \
-           "Riavvio richiesto da: $(sort -u /var/run/reboot-required.pkgs 2>/dev/null | paste -sd' ')"
+    avviso "Reboot requested by: $(motivo_riavvio)" \
+           "Riavvio richiesto da: $(motivo_riavvio)"
     echo "   sudo reboot   ($(t "the tmux session is saved and restored by itself" "la sessione tmux viene salvata e ripristinata da sola"))"
 else
     ok "Update finished, no reboot requested." "Aggiornamento finito, nessun riavvio richiesto."

@@ -3,7 +3,7 @@
 #   deb  dal repository ufficiale di Mozilla (packages.mozilla.org): piu' leggero dello snap, parte
 #        prima, si aggiorna con apt. Se c'era lo snap, il profilo viene copiato prima di toglierlo.
 #   snap quello di Ubuntu, com'e'. Solo se snap c'e': senza snap (tolto dalla sezione base, Mint, Debian)
-#        non chiede e mette il deb.
+#        non chiede e mette il deb. Debian's firefox-esr, if there, stays next to it.
 # Su Linux Mint Firefox e' gia' un .deb (di Mint): lo lascia com'e'.
 # Le funzioni di Firefox sono in lib/common.sh: le usa anche la sezione base prima di togliere snap.
 # Chrome solo su PC amd64: Google non lo fa per arm64.

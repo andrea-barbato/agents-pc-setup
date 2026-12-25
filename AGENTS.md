@@ -1,7 +1,7 @@
 # agents-pc-setup — notes for the agent
 
-This repository sets up a PC for coding agents: Ubuntu (22.04, 24.04, 26.04 and derivatives) with
-`./setup.sh`, macOS with `./mac/setup.sh`. Someone who opens you in this folder usually wants to know
+This repository sets up a PC for coding agents: Ubuntu (22.04, 24.04, 26.04 and derivatives) and
+Debian 13 with `./setup.sh`, macOS with `./mac/setup.sh`. Someone who opens you in this folder usually wants to know
 **what to install on this PC**, or has a problem with the setup.
 
 ## Helping to choose what to install
@@ -12,7 +12,7 @@ This repository sets up a PC for coding agents: Ubuntu (22.04, 24.04, 26.04 and 
    (profile `remoto`), does it **open the other PCs** (`postazione`), or both (`entrambi`)? Which OS,
    how much RAM, an HDD or an SSD? How will the other PCs reach it (the home router's VPN such as
    WireGuard on a FRITZ!Box, Twingate, Tailscale)?
-3. Look at what is there already: `./verify.sh` on Ubuntu (read only, no sudo); the saved answers in
+3. Look at what is there already: `./verify.sh` on Ubuntu and Debian (read only, no sudo); the saved answers in
    `~/.config/agents-pc-setup/scelte` (on PCs set up before the rename, `~/.config/agents-linux-setup` is a
    link to it).
 4. Propose the profile and the extras with the exact commands (`./setup.sh --section NAME`,
@@ -23,7 +23,7 @@ This repository sets up a PC for coding agents: Ubuntu (22.04, 24.04, 26.04 and 
 
 ## Working on the repository
 
-- Ubuntu: `setup.sh` runs `sections/NN-*.sh`; shared functions in `lib/common.sh` (bash 4). macOS:
+- Ubuntu and Debian (`e_debian` where they differ): `setup.sh` runs `sections/NN-*.sh`; shared functions in `lib/common.sh` (bash 4). macOS:
   `mac/setup.sh`, standalone, for the bash 3.2 of macOS. Tools installed on the PCs: `tools/`.
 - Every user message is bilingual: `t "english" "italiano"`. The answers are saved (`chiedi_sn`,
   `chiedi_tra`, `chiedi_lista`); `verify.sh` checks what each section leaves.

@@ -3,6 +3,7 @@
 # dal repository ufficiale e, sulle LTS, il kernel HWE (piu' recente, per l'hardware nuovo) se lo vuoi.
 # Snap: le app con un repository apt ufficiale vengono da apt, le altre da Flathub. Prima di toglierlo
 # Firefox passa al deb di Mozilla (con il suo profilo); un blocco in apt impedisce che torni.
+# On Debian, no snap and no HWE kernel: instead the automatic security updates, which Ubuntu has already.
 # Senza sudo: gh dalla release ufficiale in ~/.local/bin (checksum verificato), il resto all'admin.
 # Da sola: ./sections/01-base.sh [--ask] [--defaults] [--no-sudo] [--role pc|server] [--lang en|it]
 
@@ -145,9 +146,27 @@ togli_snap() {
     annota "✅ base: snap removed and blocked in apt" "✅ base: snap tolto e bloccato in apt"
 }
 
+# Ubuntu installs the security updates by itself, a Debian without GNOME does not
+aggiornamenti_automatici() {
+    local f=/etc/apt/apt.conf.d/20auto-upgrades
+    e_debian || return 0
+    if installato unattended-upgrades && grep -qs 'Unattended-Upgrade "1"' "$f"; then
+        ok "Automatic security updates: on" "Aggiornamenti di sicurezza automatici: attivi"
+        return 0
+    fi
+    if [ "$SUDO_OK" != 1 ]; then
+        per_admin "sudo apt install -y unattended-upgrades && printf 'APT::Periodic::Update-Package-Lists \"1\";\\nAPT::Periodic::Unattended-Upgrade \"1\";\\n' | sudo tee $f"
+        return 0
+    fi
+    chiedi_sn base.aggiornamenti-automatici "Install the security updates automatically, as Ubuntu does (no automatic reboot)?" \
+        "Installare da soli gli aggiornamenti di sicurezza, come fa Ubuntu (senza riavvii automatici)?" S || return 0
+    installa_pacchetti unattended-upgrades
+    printf '%s\n' 'APT::Periodic::Update-Package-Lists "1";' 'APT::Periodic::Unattended-Upgrade "1";' | sudo tee "$f" >/dev/null
+    ok "Automatic security updates: on" "Aggiornamenti di sicurezza automatici: attivi"
+}
+
 sezione_base() {
     local v
-    assicura_local_bin_nel_path
     if [ "$SUDO_OK" = 1 ]; then
         passo "System update (stays on the same release)" "Aggiornamento del sistema (resta sulla stessa versione)"
         apt_update
@@ -159,6 +178,9 @@ sezione_base() {
     local pacchetti=("${PACCHETTI_BASE[@]}")
     [ "$RUOLO" = pc ] && pacchetti+=(xclip)
     installa_pacchetti "${pacchetti[@]}"
+    # after the packages: it needs python3, missing on a minimal Debian
+    assicura_local_bin_nel_path
+    aggiornamenti_automatici
     togli_snap
     gh_ufficiale
     kernel_hwe

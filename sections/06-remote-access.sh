@@ -22,10 +22,11 @@
 SSHD_DROPIN=/etc/ssh/sshd_config.d/05-agents-pc-setup.conf
 # the same file with the old name of the project (PCs set up before): renamed at the next run
 SSHD_DROPIN_VECCHIO=/etc/ssh/sshd_config.d/05-agents-linux-setup.conf
+GDM_DEBIAN=/etc/gdm3/greeter.dconf-defaults
 GDM_POWER=/etc/dconf/db/gdm.d/90-agents-pc-setup-power
 GDM_POWER_VECCHIO=/etc/dconf/db/gdm.d/90-agents-linux-setup-power
 # Tailscale: repository ufficiale (pkgs.tailscale.com) e impronta della sua chiave di firma
-TAILSCALE_REPO=https://pkgs.tailscale.com/stable/ubuntu
+TAILSCALE_REPO=https://pkgs.tailscale.com/stable
 TAILSCALE_IMPRONTA=2596A99EAAB33821893C0A79458CA832957F5868
 # kitty ufficiale per le finestre dei PC remoti (https://github.com/kovidgoyal/kitty/releases): per cambiare
 # versione aggiorna anche lo sha256 di kitty-<versione>-x86_64.txz. Quello di Ubuntu 22.04 (0.21) scarta
@@ -200,12 +201,14 @@ tailscale_client() {
     info "on both, log in, and they find each other by name. It opens no port on the router." \
          "due, fai l'accesso e si trovano per nome. Non apre porte sul router."
     chiedi_sn accesso.tailscale "Install Tailscale?" "Installare Tailscale?" N || return 0
-    if ! suite="$(prima_suite_disponibile "$TAILSCALE_REPO" "$BASE_CODENAME" resolute noble jammy)"; then
+    local repo="$TAILSCALE_REPO/ubuntu" altre=(resolute noble jammy)
+    e_debian && repo="$TAILSCALE_REPO/debian" altre=(trixie)
+    if ! suite="$(prima_suite_disponibile "$repo" "$BASE_CODENAME" "${altre[@]}")"; then
         avviso "The Tailscale repository does not answer: Tailscale not installed (try again later)." \
                "Il repository di Tailscale non risponde: Tailscale non installato (riprova piu' tardi)."
         return 0
     fi
-    aggiungi_repo tailscale "$TAILSCALE_REPO/$suite.noarmor.gpg" "$TAILSCALE_REPO" "$suite" main "" "$TAILSCALE_IMPRONTA"
+    aggiungi_repo tailscale "$repo/$suite.noarmor.gpg" "$repo" "$suite" main "" "$TAILSCALE_IMPRONTA"
     installa_pacchetti tailscale
     tailscale_avvio
     ha tailscale && da_fare "Connect Tailscale: ./login.sh tailscale (login in the browser)" \
@@ -332,7 +335,23 @@ niente_sospensione_desktop() {
     fi
     # La schermata di accesso di GNOME (gdm) sospende da sola dopo 20 minuti se nessuno entra: un PC
     # riavviato da remoto sparirebbe. Impostazione di sistema per l'utente gdm.
-    if [ -f /etc/dconf/profile/gdm ] && ha dconf; then
+    # Debian keeps it in its own file, read by gdm at every start.
+    if e_debian && [ -f "$GDM_DEBIAN" ]; then
+        if grep -q "^sleep-inactive-ac-type='nothing'" "$GDM_DEBIAN"; then
+            ok "Login screen (gdm): no sleep on mains power" "Schermata di accesso (gdm): nessuna sospensione con l'alimentatore"
+        elif [ "$SUDO_OK" = 1 ]; then
+            sudo sed -i -E "s/^#? *sleep-inactive-ac-type=.*/sleep-inactive-ac-type='nothing'/" "$GDM_DEBIAN"
+            if grep -q "^sleep-inactive-ac-type='nothing'" "$GDM_DEBIAN"; then
+                ok "Login screen (gdm): no sleep on mains power, from the next boot" \
+                   "Schermata di accesso (gdm): nessuna sospensione con l'alimentatore, dal prossimo avvio"
+            else
+                avviso "Login screen (gdm): cannot turn off the sleep in $GDM_DEBIAN" \
+                       "Schermata di accesso (gdm): non riesco a togliere la sospensione in $GDM_DEBIAN"
+            fi
+        else
+            per_admin "sudo sed -i -E \"s/^#? *sleep-inactive-ac-type=.*/sleep-inactive-ac-type='nothing'/\" $GDM_DEBIAN"
+        fi
+    elif [ -f /etc/dconf/profile/gdm ] && ha dconf; then
         if [ "$SUDO_OK" = 1 ]; then
             printf '%s\n' "# Scritto da agents-pc-setup (sezione remote-access)" "[org/gnome/settings-daemon/plugins/power]" \
                 "sleep-inactive-ac-type='nothing'" > "$STATO_DIR/gdm-power"

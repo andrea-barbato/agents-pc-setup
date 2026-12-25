@@ -61,6 +61,37 @@ cartelle_private() {
     fi
 }
 
+# Debian's driver from non-free, built by DKMS for the kernel in use. nvidia-detect says which package the
+# card wants: nothing is installed when it does not name one (card too new or too old for this release).
+nvidia_debian() {
+    local p
+    if [ "$SUDO_OK" != 1 ]; then
+        per_admin "sudo apt install -y linux-headers-$ARCH nvidia-driver nvidia-smi   # $(t "needs contrib, non-free and non-free-firmware in the apt sources; then reboot" "servono contrib, non-free e non-free-firmware nei repository di apt; poi riavvio")"
+        return 0
+    fi
+    chiedi_sn protezioni.nvidia "Install Debian's NVIDIA driver (turns on contrib and non-free)?" \
+        "Installare il driver NVIDIA di Debian (attiva contrib e non-free)?" S || return 0
+    debian_non_free || return 0
+    installa_pacchetti nvidia-detect
+    p="$(LC_ALL=C nvidia-detect 2>/dev/null | grep -oE '^ +nvidia-[a-z0-9-]*driver$' | tr -d ' ' | head -n 1 || true)"
+    if [ -z "$p" ]; then
+        LC_ALL=C nvidia-detect 2>&1 | sed 's/^/   /' || true
+        avviso "Debian has no driver for this card: see https://wiki.debian.org/NvidiaGraphicsDrivers" \
+               "Debian non ha un driver per questa scheda: vedi https://wiki.debian.org/NvidiaGraphicsDrivers"
+        return 0
+    fi
+    # the headers first: without them DKMS builds nothing and the reboot leaves no driver
+    installa_pacchetti "linux-headers-$ARCH"
+    installa_pacchetti "$p"
+    ha nvidia-smi || installa_se_esistono nvidia-smi
+    if ha mokutil && mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled'; then
+        avviso "Secure Boot is on: the driver loads only after you enrol the DKMS key, in front of the PC (sudo mokutil --import /var/lib/dkms/mok.pub, then reboot)." \
+               "Secure Boot e' attivo: il driver si carica solo dopo aver registrato la chiave di DKMS, davanti al PC (sudo mokutil --import /var/lib/dkms/mok.pub, poi riavvio)."
+    fi
+    da_fare "Reboot to use the NVIDIA driver" "Riavvia per usare il driver NVIDIA"
+    annota "✅ protections: NVIDIA driver installed (needs a reboot)" "✅ protezioni: driver NVIDIA installato (serve un riavvio)"
+}
+
 nvidia() {
     local g
     ha_nvidia || return 0
@@ -71,6 +102,10 @@ nvidia() {
     fi
     avviso "There is an NVIDIA card but its driver does not respond (nvidia-smi)." \
            "C'e' una scheda NVIDIA ma il suo driver non risponde (nvidia-smi)."
+    if e_debian; then
+        nvidia_debian
+        return 0
+    fi
     if [ "$SUDO_OK" != 1 ]; then
         per_admin "sudo ubuntu-drivers install   # $(t "recommended NVIDIA driver, then reboot" "driver NVIDIA consigliato, poi riavvio")"
         return 0

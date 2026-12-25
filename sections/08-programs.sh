@@ -21,20 +21,23 @@ MICROSOFT_CHIAVE=https://packages.microsoft.com/keys/microsoft.asc
 
 # ---------- sviluppo ----------
 installa_docker() {
-    local suite v
+    local suite v repo="https://download.docker.com/linux/${BASE_NOME,,}"
     if ha docker; then
         v="$(docker --version 2>/dev/null)" || true
         ok "Docker already installed: $v" "Docker gia' installato: $v"
     else
-        # https://docs.docker.com/engine/install/ubuntu/ — la versione di Ubuntu alla base (UBUNTU_CODENAME)
-        if suite="$(prima_suite_disponibile https://download.docker.com/linux/ubuntu "$BASE_CODENAME")"; then
-            aggiungi_repo docker https://download.docker.com/linux/ubuntu/gpg \
-                https://download.docker.com/linux/ubuntu "$suite" stable "$ARCH"
+        # https://docs.docker.com/engine/install/ubuntu/ (or debian/) — la versione alla base (UBUNTU_CODENAME)
+        if suite="$(prima_suite_disponibile "$repo" "$BASE_CODENAME")"; then
+            aggiungi_repo docker "$repo/gpg" "$repo" "$suite" stable "$ARCH"
             installa_pacchetti docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
         else
-            info "Docker has no repository for $BASE_CODENAME yet: using the Ubuntu package (docker.io)." \
-                 "Docker non ha ancora un repository per $BASE_CODENAME: uso il pacchetto di Ubuntu (docker.io)."
-            installa_se_esistono docker.io docker-compose-v2 docker-buildx
+            info "Docker has no repository for $BASE_CODENAME yet: using the $BASE_NOME package (docker.io)." \
+                 "Docker non ha ancora un repository per $BASE_CODENAME: uso il pacchetto di $BASE_NOME (docker.io)."
+            if e_debian; then
+                installa_se_esistono docker.io docker-cli docker-compose docker-buildx
+            else
+                installa_se_esistono docker.io docker-compose-v2 docker-buildx
+            fi
         fi
         ha docker && ok "Docker: $(docker --version 2>/dev/null)"
     fi
@@ -83,8 +86,8 @@ installa_psql() {
             aggiungi_repo pgdg https://www.postgresql.org/media/keys/ACCC4CF8.asc \
                 https://apt.postgresql.org/pub/repos/apt "$suite" main "$ARCH"
         else
-            info "The PostgreSQL repository does not have $BASE_CODENAME yet: using the Ubuntu client." \
-                 "Il repository di PostgreSQL non ha ancora $BASE_CODENAME: uso il client di Ubuntu."
+            info "The PostgreSQL repository does not have $BASE_CODENAME yet: using the $BASE_NOME client." \
+                 "Il repository di PostgreSQL non ha ancora $BASE_CODENAME: uso il client di $BASE_NOME."
         fi
     fi
     installa_pacchetti postgresql-client
@@ -149,7 +152,9 @@ installa_azure_cli() {
     fi
     # https://learn.microsoft.com/cli/azure/install-azure-cli-linux?pivots=apt — se la versione nuova non c'e'
     # ancora, quella della LTS precedente
-    suite="$(prima_suite_disponibile https://packages.microsoft.com/repos/azure-cli "$BASE_CODENAME" noble jammy)" \
+    local altre=(noble jammy)
+    e_debian && altre=(bookworm)
+    suite="$(prima_suite_disponibile https://packages.microsoft.com/repos/azure-cli "$BASE_CODENAME" "${altre[@]}")" \
         || { avviso "Azure CLI: no suitable repository." "Azure CLI: nessun repository adatto."; return 0; }
     aggiungi_repo azure-cli "$MICROSOFT_CHIAVE" https://packages.microsoft.com/repos/azure-cli "$suite" main "$ARCH"
     installa_pacchetti azure-cli
@@ -218,11 +223,12 @@ installa_pgadmin() {
         ok "pgAdmin already installed" "pgAdmin gia' installato"
         return 0
     fi
-    # https://www.pgadmin.org/download/pgadmin-4-apt/ — un repository per versione di Ubuntu
+    # https://www.pgadmin.org/download/pgadmin-4-apt/ — un repository per versione di Ubuntu e di Debian
     if ! suite="$(prima_suite_disponibile https://ftp.postgresql.org/pub/pgadmin/pgadmin4/apt/"$BASE_CODENAME" pgadmin4)"; then
-        info "pgAdmin does not have $BASE_CODENAME yet: using the 24.04 (noble) repository." \
-             "pgAdmin non ha ancora $BASE_CODENAME: uso il repository della 24.04 (noble)."
         suite=noble
+        e_debian && suite=trixie
+        info "pgAdmin does not have $BASE_CODENAME yet: using the $suite repository." \
+             "pgAdmin non ha ancora $BASE_CODENAME: uso il repository di $suite."
     else
         suite="$BASE_CODENAME"
     fi
